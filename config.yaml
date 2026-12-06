@@ -1,0 +1,386 @@
+# =====================================================================
+#  Internship Radar -- legal / compliance / privacy + wealth / consulting / banking
+#  Target: undergrad, graduating May 2028 -> Summer 2027 internships
+#          (you'd be finishing your junior year). Any company size: big law, banks, startups.
+#
+#  Edit + commit: the workflow re-runs immediately and re-applies your
+#  searches to everything already stored (silently, no alert spam).
+#
+#  Keyword rules: case-insensitive WHOLE words ("law" won't match "lawn");
+#  trailing * = prefix ("contract*"); phrases are fine ("data protection").
+# =====================================================================
+
+defs:                                   # reusable pieces (YAML anchors); not read by the app
+  legal_terms: &legal_terms
+    - legal
+    - law
+    - lawyer*
+    - attorney*
+    - paralegal*
+    - counsel
+    - "contract*"
+    - compliance
+    - privacy
+    - "data protection"
+    - gdpr
+    - "regulator*"
+    - ethic*
+    - litigation
+    - "intellectual property"
+    - "trademark*"
+    - "patent*"
+    - antitrust
+    - ediscovery
+    - e-discovery
+    - investigations
+    - aml
+    - kyc
+    - "corporate governance"
+    - "legal operations"
+
+  # Extra title terms that count at big law firms ("practice support or recruiting"):
+  lawfirm_terms: &lawfirm_terms
+    - legal
+    - law
+    - paralegal*
+    - attorney*
+    - lawyer*
+    - recruiting
+    - recruitment
+    - "attorney development"
+    - "practice support"
+    - "practice assistant"
+    - "practice group"
+    - "legal talent"
+    - "knowledge management"
+    - "litigation support"
+    - ediscovery
+    - e-discovery
+    - docketing
+    - conflicts
+    - library
+    - compliance
+    - privacy
+    - "contract*"
+
+  tier1_locations: &tier1                 # "ideally"
+    - "new york"
+    - nyc
+    - brooklyn
+    - chicago
+    - boston
+    - "cambridge, ma"
+    - "cambridge, massachusetts"
+    - "san francisco"
+    - "bay area"
+    - "palo alto"
+    - "menlo park"
+    - "mountain view"
+    - sunnyvale
+    - "santa clara"
+    - "san jose"
+    - oakland
+    - "redwood city"
+    - "los angeles"
+    - "santa monica"
+    - "culver city"
+    - pasadena
+    - burbank
+    - "century city"
+    - "washington, dc"
+    - "washington, d.c."
+    - "washington dc"
+    - "district of columbia"
+
+  tier2_locations: &tier2                 # "okay too"
+    - austin
+    - "round rock"
+    - dallas
+    - irving
+    - plano
+    - frisco
+
+  # Eligibility phrases that mean "not for an undergrad graduating 2028":
+  not_for_you: &not_for_you
+    - "j.d."
+    - jd
+    - "juris doctor"
+    - "law student"
+    - "law students"
+    - "enrolled in law school"
+    - "enrolled in an accredited law school"
+    - "rising 2l"
+    - "rising 3l"
+    - 2l
+    - 3l
+    - "ll.m."
+    - llm
+    - "admitted to the bar"
+    - "bar admission"
+    - "licensed attorney"
+    - "recent graduate"
+    - "recent graduates"
+    - "recent grad"
+    - "class of 2026"
+    - "class of 2027"
+    - "graduating in 2026"
+    - "graduating in 2027"
+    - "graduate in 2026"
+    - "graduate in 2027"
+    - "2026 graduate"
+    - "2026 graduates"
+    - "2027 graduate"
+    - "2027 graduates"
+    - "summer 2026"
+    - "fall 2026"
+    - "high school students"
+
+  wealth_terms: &wealth_terms              # your private wealth management background
+    - wealth
+    - "private wealth"
+    - "private bank*"
+    - "private client"
+    - "family office"
+    - "financial advis*"
+    - "financial planning"
+    - "asset management"
+    - "investment management"
+    - "portfolio management"
+    - fiduciary
+
+  consulting_terms: &consulting_terms
+    - consulting
+    - consultant*
+    - advisory
+    - strategy
+    - "business analyst"
+    - "management consulting"
+
+  # Titles skipped in the "banks, any role" search: pure engineering (you said other roles are fine,
+  # but not engineering; delete those entries if you do want them) plus MBA/JD-style programs.
+  skip_titles: &skip_titles
+    - "summer associate"
+    - "law enforcement"
+    - software
+    - "software engineer*"
+    - developer*
+    - "machine learning"
+    - "data engineer*"
+    - devops
+    - sre
+    - "site reliability"
+    - "quantitative developer"
+    - cybersecurity
+
+  # Large banks (a trailing * lets short names match longer ones: "UBS*" -> "UBS Financial Services")
+  big_banks: &big_banks
+    - "JPMorgan*"
+    - "J.P. Morgan"
+    - "Goldman Sachs"
+    - "Morgan Stanley"
+    - "Bank of America"
+    - "Merrill*"
+    - "Citi*"
+    - "Citigroup"
+    - "Wells Fargo"
+    - "Capital One"
+    - "U.S. Bank"
+    - "PNC"
+    - "Truist"
+    - "State Street"
+    - "BNY*"
+    - "Bank of New York Mellon"
+    - "Northern Trust"
+    - "Charles Schwab"
+    - "HSBC*"
+    - "Barclays*"
+    - "UBS*"
+    - "Deutsche Bank"
+    - "BMO*"
+    - "TD Bank"
+    - "TD Securities"
+    - "RBC*"
+    - "Royal Bank of Canada"
+    - "BNP Paribas"
+    - "Santander*"
+    - "Mizuho*"
+    - "MUFG*"
+    - "Nomura*"
+    - "Credit Suisse"
+
+  amlaw10: &amlaw10
+    - "Kirkland & Ellis"
+    - "Latham & Watkins"
+    - "DLA Piper"
+    - "Gibson Dunn"
+    - "Skadden"
+    - "Simpson Thacher"
+    - "Sidley Austin"
+    - "Ropes & Gray"
+    - "Baker McKenzie"
+    - "White & Case"
+
+  city_tiers: &city_tiers
+    - {label: ideal, priority: 4, locations: *tier1}
+    - {label: ok,    priority: 3, locations: *tier2}
+
+  base: &base
+    notify: true
+    title_any: *legal_terms
+    title_not: ["summer associate", "law enforcement"]
+    exclude: *not_for_you
+    max_age_days: 45
+
+# What is stored at all (your archive). Roles that aren't internships/co-ops/fellowships can't
+# fit an undergrad who graduates in 2028, so they never enter the database.
+collect:
+  title_include: [intern, interns, internship, co-op, coop, extern, externship, fellow, fellowship,
+                  "work-study", "summer program", "summer analyst", "summer internship", "summer 2027"]
+  title_exclude: ["summer associate", "senior counsel", "senior associate", "senior manager",
+                  "senior director", "senior attorney", "senior paralegal", "vice president", "managing director"]
+
+# (Optional) dynamic company lists, e.g. the S&P 500 via `company_lists:` + `companies_in:` -- see README.
+
+# Am Law 10 by 2026 gross revenue (Am Law 100, published April 2026)
+# Kirkland, Latham, DLA Piper, Gibson Dunn, Skadden, Simpson Thacher, Sidley, Ropes & Gray,
+# Baker McKenzie, White & Case
+
+# ---------------------------------------------------------------------
+#  Saved searches. Each one with `tiers` becomes two: "<name>--ideal" (priority 4:
+#  NYC, Chicago, Boston, Bay Area, LA, Washington DC) and "<name>--ok" (priority 3: Austin, Dallas).
+# ---------------------------------------------------------------------
+searches:
+  # Legal / compliance / privacy / contracts at ANY employer: banks, startups, corporations...
+  - <<: *base
+    name: legal
+    tiers: *city_tiers
+
+  # Am Law 10: legal titles plus recruiting / practice support / knowledge management etc.
+  - <<: *base
+    name: biglaw
+    title_any: *lawfirm_terms
+    companies: *amlaw10
+    tiers: *city_tiers
+
+  # Large banks: ANY internship (analyst programs, ops, risk, legal, wealth...), minus pure-tech titles
+  - <<: *base
+    name: banks
+    title_any: []
+    title_not: *skip_titles
+    companies: *big_banks
+    tiers: *city_tiers
+
+  # Private wealth / private banking / asset management at any employer
+  - <<: *base
+    name: wealth
+    title_any: *wealth_terms
+    tiers: *city_tiers
+
+  # Consulting / strategy / advisory at any employer
+  - <<: *base
+    name: consulting
+    title_any: *consulting_terms
+    tiers: *city_tiers
+
+  # Silent: legal roles in every other city, browse with `list --search watch-legal-any-location`
+  - <<: *base
+    name: watch-legal-any-location
+    notify: false
+
+# ---------------------------------------------------------------------
+#  Sources
+# ---------------------------------------------------------------------
+sources:
+  # ---- Am Law 10: firms whose career sites are verified to work this way ----
+  - name: Latham & Watkins            # careers-lw.icims.com
+    type: icims
+    portal: careers-lw.icims.com
+    company: Latham & Watkins
+    keywords: [intern, internship]
+
+  - name: Sidley Austin               # careers-sidley.icims.com
+    type: icims
+    portal: careers-sidley.icims.com
+    company: Sidley Austin
+    keywords: [intern, internship]
+
+  - name: Ropes & Gray                # careers-ropesgray.icims.com
+    type: icims
+    portal: careers-ropesgray.icims.com
+    company: Ropes & Gray
+    keywords: [intern, internship]
+
+  - name: Kirkland & Ellis            # staff jobs run on Talemetry (server-rendered list)
+    type: html_links
+    company: Kirkland & Ellis
+    pages: ["https://staffjobsus.kirkland.com/search/jobs?page={page}"]
+    link_regex: '/jobs/(\d+-\d+)-Job'
+
+  # ---- Am Law 10 firms whose job-board platform I could NOT verify.
+  #      Covered indirectly by the Adzuna aggregator below. Tell me the careers URL
+  #      (or open it, right-click -> Inspect, and send me the domain) and I'll add them.
+  #      Skadden, Gibson Dunn, DLA Piper, Simpson Thacher, Baker McKenzie, White & Case
+
+  # ---- Broad net: aggregator across many job boards (free key: developer.adzuna.com) ----
+  #      Needs secrets ADZUNA_APP_ID and ADZUNA_APP_KEY; silently skipped without them.
+  #      This is the main route to banks, other law firms and startups. 24 queries x 1 page every
+  #      3 hours = ~190 API calls/day; lower min_interval/queries if your Adzuna plan is smaller.
+  - name: Adzuna
+    type: adzuna
+    queries:
+      # legal
+      - "legal intern"
+      - "law intern"
+      - "compliance intern"
+      - "privacy intern"
+      - "paralegal intern"
+      - "contracts intern"
+      - "regulatory intern"
+      - "legal operations intern"
+      - "general counsel intern"
+      - "litigation intern"
+      - "attorney recruiting intern"
+      - "practice support intern"
+      # wealth / banking
+      - "wealth management intern"
+      - "private wealth intern"
+      - "private banking intern"
+      - "private client intern"
+      - "family office intern"
+      - "asset management intern"
+      - "summer analyst"
+      - "banking summer analyst"
+      # consulting / strategy
+      - "consulting intern"
+      - "strategy intern"
+      - "advisory intern"
+      - "business analyst intern"
+    pages: 1
+    max_days_old: 30
+    min_interval_minutes: 180
+
+  # ---- Startups / growth companies: direct from their boards (instant, with full descriptions).
+  #      Slugs are from memory and UNVERIFIED: a wrong one just logs a warning. Send me the
+  #      startups you like and I'll check them.
+  - name: Startups (Greenhouse)
+    type: greenhouse
+    boards: [stripe, coinbase, robinhood, figma, databricks, brex]
+
+  - name: Startups (Ashby)
+    type: ashby
+    boards: [ramp, notion, openai]
+
+  - name: Startups (Lever)
+    type: lever
+    companies: [plaid]
+
+  # ---- Direct big-company career sites on Workday (most precise + fastest). Template: ----
+  # - name: Workday
+  #   type: workday
+  #   search: [intern, "legal intern", "compliance intern", "privacy intern"]
+  #   sites:
+  #     - {company: "Example Corp", host: "examplecorp.wd5.myworkdayjobs.com", tenant: "examplecorp", site: "ExampleCareers"}
+  #   (host/tenant/site are visible in the company's careers URL; send me company names and I'll look them up)
+
+notify:
+  max_individual: 8
